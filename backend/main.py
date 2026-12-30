@@ -1,0 +1,230 @@
+from fastapi import FastAPI, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from database import engine, SessionLocal
+import models
+
+models.Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="MediBook API")
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+class DoctorCreate(BaseModel):
+    name: str
+    specialization: str
+
+
+class AppointmentCreate(BaseModel):
+    patient_name: str
+    doctor_id: int
+    appointment_date: str
+    appointment_time: str
+
+
+@app.get("/")
+def home():
+    return {"message": "Welcome to MediBook API"}
+
+
+@app.post("/doctors")
+def add_doctor(
+    doctor: DoctorCreate,
+    db: Session = Depends(get_db)
+):
+    new_doctor = models.Doctor(**doctor.model_dump())
+
+    db.add(new_doctor)
+    db.commit()
+    db.refresh(new_doctor)
+
+    return new_doctor
+
+
+@app.get("/doctors")
+def get_doctors(db: Session = Depends(get_db)):
+    return db.query(models.Doctor).all()
+
+
+@app.post("/appointments")
+def book_appointment(
+    appointment: AppointmentCreate,
+    db: Session = Depends(get_db)
+):
+    doctor = db.get(models.Doctor, appointment.doctor_id)
+
+    if not doctor:
+        raise HTTPException(
+            status_code=404,
+            detail="Doctor not found"
+        )
+
+    existing = db.query(models.Appointment).filter(
+        models.Appointment.doctor_id == appointment.doctor_id,
+        models.Appointment.appointment_date == appointment.appointment_date,
+        models.Appointment.appointment_time == appointment.appointment_time,
+        models.Appointment.status == "Booked"
+    ).first()
+
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail="This appointment slot is already booked"
+        )
+
+    new_appointment = models.Appointment(
+        **appointment.model_dump()
+    )
+
+    db.add(new_appointment)
+    db.commit()
+    db.refresh(new_appointment)
+
+    return new_appointment
+
+
+@app.get("/appointments")
+def get_appointments(db: Session = Depends(get_db)):
+    return db.query(models.Appointment).all()
+
+
+@app.delete("/appointments/{appointment_id}")
+def cancel_appointment(
+    appointment_id: int,
+    db: Session = Depends(get_db)
+):
+    appointment = db.get(
+        models.Appointment,
+        appointment_id
+    )
+
+    if not appointment:
+        raise HTTPException(
+            status_code=404,
+            detail="Appointment not found"
+        )
+
+    appointment.status = "Cancelled"
+    db.commit()
+
+    return {"message": "Appointment cancelled"}
+
+@app.get("/doctors/{doctor_id}")
+def get_doctor(
+    doctor_id: int,
+    db: Session = Depends(get_db)
+):
+    doctor = db.get(models.Doctor, doctor_id)
+
+    if not doctor:
+        raise HTTPException(
+            status_code=404,
+            detail="Doctor not found"
+        )
+
+    return doctor
+
+
+@app.put("/doctors/{doctor_id}")
+def update_doctor(
+    doctor_id: int,
+    doctor_data: DoctorCreate,
+    db: Session = Depends(get_db)
+):
+    doctor = db.get(models.Doctor, doctor_id)
+
+    if not doctor:
+        raise HTTPException(
+            status_code=404,
+            detail="Doctor not found"
+        )
+
+    doctor.name = doctor_data.name
+    doctor.specialization = doctor_data.specialization
+
+    db.commit()
+    db.refresh(doctor)
+
+    return doctor
+
+
+@app.delete("/doctors/{doctor_id}")
+def delete_doctor(
+    doctor_id: int,
+    db: Session = Depends(get_db)
+):
+    doctor = db.get(models.Doctor, doctor_id)
+
+    if not doctor:
+        raise HTTPException(
+            status_code=404,
+            detail="Doctor not found"
+        )
+
+    db.delete(doctor)
+    db.commit()
+
+    return {"message": "Doctor deleted successfully"}
+
+class AppointmentStatusUpdate(BaseModel):
+    status: str
+
+
+@app.patch("/appointments/{appointment_id}/status")
+def update_appointment_status(
+    appointment_id: int,
+    data: AppointmentStatusUpdate,
+    db: Session = Depends(get_db)
+):
+    appointment = db.get(
+        models.Appointment,
+        appointment_id
+    )
+
+    if not appointment:
+        raise HTTPException(
+            status_code=404,
+            detail="Appointment not found"
+        )
+
+    allowed_statuses = ["Booked", "Cancelled", "Completed"]
+
+    if data.status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid appointment status"
+        )
+
+    appointment.status = data.status
+
+    db.commit()
+    db.refresh(appointment)
+
+    return appointment
+
+@app.get("/doctors/{doctor_id}/appointments")
+def get_doctor_appointments(
+    doctor_id: int,
+    db: Session = Depends(get_db)
+):
+    doctor = db.get(models.Doctor, doctor_id)
+
+    if not doctor:
+        raise HTTPException(
+            status_code=404,
+            detail="Doctor not found"
+        )
+
+    appointments = db.query(models.Appointment).filter(
+        models.Appointment.doctor_id == doctor_id
+    ).all()
+
+    return appointments
