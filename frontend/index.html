@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediBook | Medical Appointment Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-icon">✚</span>
+            <span>MediBook</span>
+        </div>
+        <span class="topbar-label">Medical Appointment System</span>
+    </header>
+
+    <div class="layout">
+
+        <aside class="sidebar">
+            <h3>MENU</h3>
+            <button class="nav-button active" data-section="dashboard">Dashboard</button>
+            <button class="nav-button" data-section="doctors">Doctors</button>
+            <button class="nav-button" data-section="appointments">Appointments</button>
+        </aside>
+
+        <main class="content">
+
+            <section id="dashboard" class="page-section">
+                <h1>Dashboard</h1>
+                <p class="subtitle">Welcome to MediBook appointment management.</p>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span>Total Doctors</span>
+                        <strong id="totalDoctors">-</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span>Total Appointments</span>
+                        <strong id="totalAppointments">-</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span>Booked</span>
+                        <strong id="bookedAppointments">-</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span>Cancelled</span>
+                        <strong id="cancelledAppointments">-</strong>
+                    </div>
+                </div>
+
+                <button class="primary-button" id="refreshDashboard">
+                    Refresh dashboard
+                </button>
+            </section>
+
+            <section id="doctors" class="page-section hidden">
+                <h1>Doctors</h1>
+                <p class="subtitle">Manage the doctors available in MediBook.</p>
+
+                <div class="panel">
+                    <h2>Add a doctor</h2>
+                    <form id="doctorForm">
+                        <input id="doctorName" placeholder="Doctor name" required>
+                        <input id="doctorSpecialization" placeholder="Specialization" required>
+                        <button class="primary-button" type="submit">Add doctor</button>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <h2>Doctor directory</h2>
+                    <div id="doctorList">Loading doctors...</div>
+                </div>
+            </section>
+
+            <section id="appointments" class="page-section hidden">
+                <h1>Appointments</h1>
+                <p class="subtitle">Book and manage medical appointments.</p>
+
+                <div class="panel">
+                    <h2>Book an appointment</h2>
+                    <form id="appointmentForm">
+                        <input id="patientName" placeholder="Patient name" required>
+                        <select id="doctorSelect" required>
+                            <option value="">Select a doctor</option>
+                        </select>
+                        <label for="appointmentDate">Appointment date</label>
+                        <input id="appointmentDate" type="date" required>
+                        <label for="appointmentTime">Appointment time</label>
+                        <input id="appointmentTime" type="time" required>
+                        <button class="primary-button" type="submit">Book appointment</button>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <h2>Appointment history</h2>
+                    <div id="appointmentList">Loading appointments...</div>
+                </div>
+            </section>
+
+            <div id="message" class="message" role="status"></div>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

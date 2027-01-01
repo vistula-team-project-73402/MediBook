@@ -1,17 +1,20 @@
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
+from pathlib import Path
 
-DATABASE_URL = "sqlite:///./medibook.db"
+from sqlalchemy import create_engine
+from sqlalchemy.orm import declarative_base, sessionmaker
+
+
+DB_PATH = Path(__file__).resolve().parent / "medibook.db"
 
 engine = create_engine(
-    DATABASE_URL,
+    f"sqlite:///{DB_PATH}",
     connect_args={"check_same_thread": False}
 )
 
 SessionLocal = sessionmaker(
-    autocommit=False,
+    bind=engine,
     autoflush=False,
-    bind=engine
+    autocommit=False
 )
 
 Base = declarative_base()
